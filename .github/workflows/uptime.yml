@@ -3,9 +3,28 @@ on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
 jobs:
   health:
     runs-on: ubuntu-latest
     steps:
       - name: Check health
-        run: curl -fsS --max-time 20 https://3000-agq23fnjlg27gzrybhya6pygnm.instabox.tech/health/ready
+        id: check
+        env:
+          HEALTH_URL: https://3000-agq23fnjlg27gzrybhya6pygnm.instabox.tech/health/ready
+        run: |
+          body="$(curl -sS --max-time 20 "$HEALTH_URL")"
+          echo "$body"
+          if echo "$body" | grep -q '"status":"ready"'; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open issue when unhealthy
+        if: steps.check.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh issue create --repo "$REPO" --title "AGENTICA unhealthy" --body "The scheduled health check did not return ready. Inspect this Actions run and instabox get agentica-rialo --json."
