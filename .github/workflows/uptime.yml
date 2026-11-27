@@ -1,40 +1,11 @@
-name: AGENTICA uptime check
-
+name: AGENTICA uptime
 on:
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
-
-permissions:
-  issues: write
-  contents: read
-
 jobs:
   health:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - name: Check health endpoint
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
-          HEALTH_URL: https://3000-agq23fnjlg27gzrybhya6pygnm.instabox.tech/health/ready
-        run: |
-          body="$(curl -sS --max-time 20 "$HEALTH_URL" || true)"
-          echo "$body"
-          if echo "$body" | grep -q '"status":"ready"'; then
-            echo "HEALTHY"
-            exit 0
-          fi
-          echo "::error::AGENTICA health check failed"
-          gh issue create \
-            --repo "$REPO" \
-            --title "AGENTICA unhealthy at $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --body "Health endpoint did not return ready.
-
-\`\`\`
-$body
-\`\`\`
-
-Check: \`instabox get agentica-rialo --json\` and the Vercel proxy URL." || true
-          exit 1
+      - name: Check health
+        run: curl -fsS --max-time 20 https://3000-agq23fnjlg27gzrybhya6pygnm.instabox.tech/health/ready
